@@ -1,0 +1,103 @@
+import tkinter as tk
+from tkinter import messagebox
+import mysql.connector
+
+# Connect to MySQL
+db = mysql.connector.connect(
+    host="localhost",
+    user="root",
+    password="3600",  # change this
+    database="school"
+)
+
+cursor = db.cursor()
+
+# Functions
+def add_student():
+    name = name_entry.get()
+    age = age_entry.get()
+    grade = grade_entry.get()
+    marks = marks_entry.get()
+
+    if name == "" or age == "" or grade == "" or marks == "":
+        messagebox.showerror("Error", "All fields required")
+        return
+
+    sql = "INSERT INTO students (name, age, grade, marks) VALUES (%s, %s, %s, %s)"
+    values = (name, age, grade, marks)
+    cursor.execute(sql, values)
+    db.commit()
+
+    messagebox.showinfo("Success", "Student Added")
+    clear_fields()
+    view_students()
+
+def view_students():
+    listbox.delete(0, tk.END)
+    cursor.execute("SELECT * FROM students")
+    for row in cursor.fetchall():
+        listbox.insert(tk.END, row)
+
+def delete_student():
+    selected = listbox.get(tk.ACTIVE)
+    if not selected:
+        return
+    student_id = selected[0]
+    cursor.execute("DELETE FROM students WHERE id=%s", (student_id,))
+    db.commit()
+    view_students()
+
+def update_student():
+    selected = listbox.get(tk.ACTIVE)
+    if not selected:
+        return
+
+    student_id = selected[0]
+    new_marks = marks_entry.get()
+
+    cursor.execute("UPDATE students SET marks=%s WHERE id=%s",
+                   (new_marks, student_id))
+    db.commit()
+    view_students()
+
+def clear_fields():
+    name_entry.delete(0, tk.END)
+    age_entry.delete(0, tk.END)
+    grade_entry.delete(0, tk.END)
+    marks_entry.delete(0, tk.END)
+
+# GUI Window
+root = tk.Tk()
+root.title("Student Management System")
+root.geometry("600x500")
+
+# Labels & Entries
+tk.Label(root, text="Name").pack()
+name_entry = tk.Entry(root)
+name_entry.pack()
+
+tk.Label(root, text="Age").pack()
+age_entry = tk.Entry(root)
+age_entry.pack()
+
+tk.Label(root, text="Grade").pack()
+grade_entry = tk.Entry(root)
+grade_entry.pack()
+
+tk.Label(root, text="Marks").pack()
+marks_entry = tk.Entry(root)
+marks_entry.pack()
+
+# Buttons
+tk.Button(root, text="Add Student", command=add_student).pack(pady=5)
+tk.Button(root, text="Update Marks", command=update_student).pack(pady=5)
+tk.Button(root, text="Delete Student", command=delete_student).pack(pady=5)
+tk.Button(root, text="View Students", command=view_students).pack(pady=5)
+
+# Listbox
+listbox = tk.Listbox(root, width=70)
+listbox.pack(pady=10)
+
+view_students()
+
+root.mainloop()
